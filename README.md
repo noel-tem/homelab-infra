@@ -13,6 +13,7 @@ The nodes are `live-laugh-homelab` (10.42.10.50), `live-laugh-tomcruise` (10.42.
 | Guest | ID | Address | Name | Notes |
 |---|---|---|---|---|
 | Pi-hole | 100 | 10.42.10.10 | https://pihole.home.arpa | LAN DNS; holds the `*.home.arpa` records |
+| Pi-hole 2 | 101 | 10.42.10.11 | https://pihole2.home.arpa | Second resolver, configured identically |
 | Home Assistant OS | 102 | 10.42.30.83:8123 | https://homeassistant.home.arpa | The only VM |
 | Mosquitto | 104 | 10.42.30.20:1883 | — | MQTT broker |
 | Caddy | 105 | 10.42.10.21 | — | HTTPS reverse proxy for every name |
@@ -34,6 +35,8 @@ Everything except Home Assistant is an unprivileged Debian 13 LXC built from [`m
 ### Names and HTTPS
 
 Pi-hole points every `<name>.home.arpa` at Caddy, and Caddy proxies it to the right `ip:port`. Both come from `proxied_services` in [`ansible/group_vars/all.yml`](ansible/group_vars/all.yml), so adding a service there is all it takes to give it a name.
+
+There are two Pi-holes, `pihole` and `pihole2` (on `live-laugh-nicolekidman`, with no HA of its own). DHCP, every container and the tailnet's split DNS list both, so lookups carry on through `pihole2` while HA is restarting `pihole`. The same roles configure both: upstreams and blocklists come from [`roles/pihole/defaults/main.yml`](ansible/roles/pihole/defaults/main.yml), and records from `proxied_services`. Change them there, not in either web UI. Allowlists and anything else set in a UI only exist on the Pi-hole you set them on.
 
 No public CA issues certificates for `home.arpa`, so Caddy runs its own CA and redirects `http://` to `https://`. To trust it, install the root certificate from http://10.42.10.21 once on each device.
 
@@ -57,9 +60,9 @@ The AT&T gateway passes the public IP straight through to a MikroTik hAP ax3, so
 
 | VLAN | Subnet | For | Reaches |
 |---|---|---|---|
-| 10 services | `10.42.10.0/24` | the nodes, Pi-hole, Caddy and the rest of the infrastructure | everything |
-| 20 media | `10.42.20.0/24` | Jellyfin, arr | the internet, Pi-hole's DNS |
-| 30 iot | `10.42.30.0/24` | Home Assistant, Mosquitto, smart-home gadgets (DHCP) | the internet, Pi-hole's DNS |
+| 10 services | `10.42.10.0/24` | the nodes, the Pi-holes, Caddy and the rest of the infrastructure | everything |
+| 20 media | `10.42.20.0/24` | Jellyfin, arr | the internet, the Pi-holes' DNS |
+| 30 iot | `10.42.30.0/24` | Home Assistant, Mosquitto, smart-home gadgets (DHCP) | the internet, the Pi-holes' DNS |
 | 40 clients | `10.42.40.0/24` | Wi-Fi, desktops, laptops (DHCP) | everything |
 
 The third octet is the VLAN ID. The router and switch keep their management addresses on the untagged VLAN 1 (`192.168.0.0/24`). The IoT gadgets get their own 2.4 GHz SSID, and mDNS is repeated across VLANs so phones can still cast to the speakers. Who reaches what is set in `vlan_policy` in [`stacks/network/vlans.tf`](stacks/network/vlans.tf) and in [`firewall.tf`](stacks/network/firewall.tf).
@@ -87,7 +90,7 @@ flowchart LR
   internet(["Internet"])
   subgraph services["10 services · 10.42.10.0/24"]
     nodes["Proxmox nodes .50-.52"]
-    pihole["Pi-hole .10"]
+    pihole["Pi-holes .10, .11"]
     caddy["Caddy .21"]
     rest["Gitea .22, Uptime Kuma .24, metrics .25,<br/>PBS .26, pbs2 .32, runner .29,<br/>deployer .30, LiveSync .33"]
   end
@@ -114,7 +117,7 @@ flowchart LR
 
 ### Remote access
 
-Every node runs Tailscale as a subnet router for the services and media VLANs (plus the management LAN), so remote access survives losing a node. A split-DNS rule sends `home.arpa` lookups to Pi-hole, so the names work remotely too. Nothing inside the guests runs Tailscale. The tailnet policy lives in [`stacks/tailnet/policy.hujson.tftpl`](stacks/tailnet/policy.hujson.tftpl).
+Every node runs Tailscale as a subnet router for the services and media VLANs (plus the management LAN), so remote access survives losing a node. A split-DNS rule sends `home.arpa` lookups to the Pi-holes, so the names work remotely too. Nothing inside the guests runs Tailscale. The tailnet policy lives in [`stacks/tailnet/policy.hujson.tftpl`](stacks/tailnet/policy.hujson.tftpl).
 
 ### Media
 

@@ -67,11 +67,11 @@ resource "routeros_ip_dhcp_server" "lan" {
   dynamic_lease_identifiers = "client-mac,client-id"
 }
 
-# Clients get Pi-hole for DNS, as they did from the old router
+# Clients get both Pi-holes for DNS
 resource "routeros_ip_dhcp_server_network" "lan" {
   address    = local.shared.home_subnet
   gateway    = local.router_ip
-  dns_server = [local.shared.guests.pihole.ip]
+  dns_server = local.pihole_ips
 }
 
 # On the flat LAN's DHCP server, or the one for its vlan

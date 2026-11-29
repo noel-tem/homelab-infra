@@ -67,7 +67,7 @@ resource "routeros_interface_list_member" "restricted" {
   interface = routeros_interface_vlan.vlan[each.key].name
 }
 
-# DHCP as on the flat LAN: .100-.254, Pi-hole for DNS
+# DHCP as on the flat LAN: .100-.254, the Pi-holes for DNS
 resource "routeros_ip_pool" "vlan" {
   for_each = local.dhcp_vlans
   name     = each.key
@@ -87,5 +87,5 @@ resource "routeros_ip_dhcp_server_network" "vlan" {
   for_each   = local.dhcp_vlans
   address    = each.value.subnet
   gateway    = each.value.gateway
-  dns_server = [local.shared.guests.pihole.ip]
+  dns_server = local.pihole_ips
 }

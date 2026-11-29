@@ -17,8 +17,8 @@ locals {
   guest_gateways = { for name, n in local.guest_networks : name => cidrhost(n.subnet, 1) }
   guest_prefixes = { for name, n in local.guest_networks : name => split("/", n.subnet)[1] }
 
-  # The Pi-hole; HA restarts it on another node if its node goes down
-  pihole_ips = [local.guests.pihole.ip]
+  # Both Pi-holes, the HA one first; resolvers move on to the second while HA restarts the first
+  pihole_ips = [local.guests.pihole.ip, local.guests.pihole2.ip]
 
   # Template ID per node, since "local" storage isn't shared
   debian_template = { for node, t in proxmox_download_file.debian_13 : node => t.id }

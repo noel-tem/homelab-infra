@@ -1,8 +1,11 @@
 # RouterOS's default firewall: nothing from the WAN reaches the router or the LAN unless the LAN started it.
 # On top of that, between VLANs: LAN (the flat LAN, the management port and the trusted VLANs) reaches everything,
-# and RESTRICTED (media, iot) reaches only the internet and Pi-hole's DNS. Replies always get back
+# and RESTRICTED (media, iot) reaches only the internet and the Pi-holes' DNS. Replies always get back
 locals {
-  pihole_ip = local.shared.guests.pihole.ip
+  pihole_ip  = local.shared.guests.pihole.ip
+  pihole2_ip = local.shared.guests.pihole2.ip
+  # What DHCP hands out for DNS (lan.tf, vlans.tf), the HA one first
+  pihole_ips = [local.pihole_ip, local.pihole2_ip]
 
   # In order; routeros_move_items below keeps them that way
   filter_rules = [
@@ -22,6 +25,8 @@ locals {
     { key = "forward-restricted-wan", chain = "forward", action = "accept", in_interface_list = "RESTRICTED", out_interface_list = "WAN" },
     { key = "forward-restricted-dns-udp", chain = "forward", action = "accept", in_interface_list = "RESTRICTED", dst_address = local.pihole_ip, protocol = "udp", dst_port = "53" },
     { key = "forward-restricted-dns-tcp", chain = "forward", action = "accept", in_interface_list = "RESTRICTED", dst_address = local.pihole_ip, protocol = "tcp", dst_port = "53" },
+    { key = "forward-restricted-dns2-udp", chain = "forward", action = "accept", in_interface_list = "RESTRICTED", dst_address = local.pihole2_ip, protocol = "udp", dst_port = "53" },
+    { key = "forward-restricted-dns2-tcp", chain = "forward", action = "accept", in_interface_list = "RESTRICTED", dst_address = local.pihole2_ip, protocol = "tcp", dst_port = "53" },
     # Home Assistant controls the TV, which is a client (it runs Jellyfin), so it alone gets through to it
     { key = "forward-ha-tv", chain = "forward", action = "accept", src_address = local.shared.guests.homeassistant.ip, dst_address = local.static_leases.living-room-tv.ip },
   ]

@@ -32,6 +32,10 @@ nodes:
 # vlan puts a guest on one of the vlans above, with ip in its subnet; without it, it's on the flat LAN (home_subnet)
 guests:
   pihole: { vmid: 100, ip: 10.42.10.10, vlan: services, node: live-laugh-homelab, failover: live-laugh-tomcruise }
+  # Second resolver, configured identically by the same roles; every container, DHCP and the tailnet's split DNS list
+  # both, so lookups move to it at once while HA is still restarting pihole. No failover of its own, and on the third
+  # node, so any one node going down leaves one of the two answering
+  pihole2: { vmid: 101, ip: 10.42.10.11, vlan: services, node: live-laugh-nicolekidman }
   # DHCP; Tofu doesn't set the address, the router's reservation does (stacks/network/locals.tf)
   # Fails over to nicolekidman, not tomcruise: a live migration between Intel (homelab) and AMD (tomcruise) froze
   # it for minutes on failback, and nicolekidman is Intel too
@@ -63,6 +67,7 @@ gitea_repo: noeltem/homelab-infra
 # Each one gets https://<name>.<dns_domain> on Caddy and a Pi-hole record pointing at Caddy
 proxied_services:
   pihole: "{{ guests.pihole.ip }}:80"
+  pihole2: "{{ guests.pihole2.ip }}:80"
   homeassistant: "{{ guests.homeassistant.ip }}:8123"
   gitea: "{{ guests.gitea.ip }}:3000"
   jellyfin: "{{ guests.jellyfin.ip }}:8096"
