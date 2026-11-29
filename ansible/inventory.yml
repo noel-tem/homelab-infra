@@ -24,6 +24,7 @@ all:
         pihole:
         pihole2:
         caddy:
+        caddy2:
         gitea:
         jellyfin:
         uptimekuma:

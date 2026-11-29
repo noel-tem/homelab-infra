@@ -7,7 +7,7 @@
 }
 
 # The root certificate, for installing on devices. Only root.crt: its key is in the same folder.
-http://{{ caddy_ip }} {
+http://{{ caddy_ip }}, http://{{ caddy_vip }} {
 	rewrite * /root.crt
 	root * {{ caddy_ca_dir }}
 	header Content-Type application/x-x509-ca-cert

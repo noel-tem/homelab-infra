@@ -17,3 +17,7 @@
     name: caddy
     enabled: true
     state: started
+
+- name: Share caddy_ca_host's root CA
+  ansible.builtin.include_tasks: shared_ca.yml
+  when: inventory_hostname != caddy_ca_host

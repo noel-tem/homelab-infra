@@ -1,0 +1,45 @@
+# Every Caddy but caddy_ca_host gets caddy_ca_host's root CA, so the root devices already trust covers its
+# certificates too. Only the root: each Caddy makes and renews its own intermediate from it
+- name: Read the shared root CA
+  ansible.builtin.slurp:
+    src: "{{ caddy_ca_dir }}/{{ item }}"
+  loop: [root.crt, root.key]
+  delegate_to: "{{ caddy_ca_host }}"
+  # The inventory keys connection vars on inventory_hostname, which stays this host when delegating; the node is
+  # wherever locate-guests found caddy_ca_host, so this still works after an HA failover
+  vars:
+    ansible_host: "{{ hostvars[caddy_ca_host].ansible_host }}"
+    proxmox_vmid: "{{ guests[caddy_ca_host].vmid }}"
+  register: caddy_shared_ca
+  no_log: true
+
+# Owned by caddy all the way down, or Caddy can't write its data. A fresh install hasn't made any of them yet,
+# since it's still running the package's default config
+- name: Create the CA directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: "0700"
+  loop:
+    - /var/lib/caddy/.local
+    - /var/lib/caddy/.local/share
+    - "{{ caddy_data_dir }}"
+    - "{{ caddy_data_dir }}/pki"
+    - "{{ caddy_data_dir }}/pki/authorities"
+    - "{{ caddy_ca_dir }}"
+
+- name: Install the shared root CA
+  ansible.builtin.copy:
+    content: "{{ item.content | b64decode }}"
+    dest: "{{ caddy_ca_dir }}/{{ item.item }}"
+    owner: caddy
+    group: caddy
+    mode: "0600"
+  loop: "{{ caddy_shared_ca.results }}"
+  no_log: true
+  # Its intermediate and certificates came from the root it had before, so they'd chain to a root nothing trusts
+  notify:
+    - Drop what the old root issued
+    - Restart Caddy

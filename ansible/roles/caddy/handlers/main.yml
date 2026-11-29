@@ -1,3 +1,18 @@
+# Before Restart Caddy, which makes new ones from the shared root (tasks/shared_ca.yml)
+- name: Drop what the old root issued
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ caddy_ca_dir }}/intermediate.crt"
+    - "{{ caddy_ca_dir }}/intermediate.key"
+    - "{{ caddy_data_dir }}/certificates/local"
+
+- name: Restart Caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: restarted
+
 - name: Reload Caddy
   ansible.builtin.systemd_service:
     name: caddy

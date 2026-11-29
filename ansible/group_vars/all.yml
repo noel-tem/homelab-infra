@@ -42,6 +42,9 @@ guests:
   homeassistant: { vmid: 102, ip: 10.42.30.83, vlan: iot, node: live-laugh-homelab, failover: live-laugh-nicolekidman }
   mosquitto: { vmid: 104, ip: 10.42.30.20, vlan: iot, node: live-laugh-homelab }
   caddy: { vmid: 105, ip: 10.42.10.21, vlan: services, node: live-laugh-homelab, failover: live-laugh-tomcruise }
+  # Second Caddy, with the same config and root CA (roles/caddy); it takes over caddy_vip within seconds when caddy
+  # is down. On the third node, so any one node going down leaves one of the two serving the names
+  caddy2: { vmid: 111, ip: 10.42.10.27, vlan: services, node: live-laugh-nicolekidman }
   gitea: { vmid: 106, ip: 10.42.10.22, vlan: services, node: live-laugh-tomcruise, failover: live-laugh-homelab }
   # Needs a node with an iGPU at /dev/dri/renderD128, and the media is a bind mount from media_node, so it has to stay there
   jellyfin: { vmid: 107, ip: 10.42.20.23, vlan: media, node: live-laugh-nicolekidman }
@@ -64,7 +67,9 @@ guests:
 # The repo CI runs for; the runner registers with this Gitea and the deployer pulls from it
 gitea_url: http://{{ guests.gitea.ip }}:3000
 gitea_repo: noeltem/homelab-infra
-# Each one gets https://<name>.<dns_domain> on Caddy and a Pi-hole record pointing at Caddy
+# Where the *.home.arpa names point: keepalived holds it on caddy, or on caddy2 while caddy is down (roles/keepalived)
+caddy_vip: 10.42.10.28
+# Each one gets https://<name>.<dns_domain> on Caddy and a Pi-hole record pointing at caddy_vip
 proxied_services:
   pihole: "{{ guests.pihole.ip }}:80"
   pihole2: "{{ guests.pihole2.ip }}:80"

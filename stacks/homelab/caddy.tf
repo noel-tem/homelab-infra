@@ -23,3 +23,25 @@ module "caddy" {
   tags            = ["proxy"]
 }
 
+
+# The second Caddy, on live-laugh-nicolekidman; no HA, since it's already up when caddy isn't, and keepalived moves
+# caddy_vip (where the names point) to it within seconds
+module "caddy2" {
+  source = "../../modules/lxc"
+
+  name             = "caddy-2"
+  vm_id            = local.guests.caddy2.vmid
+  started          = local.caddy_running
+  start_on_boot    = local.caddy_running
+  node_name        = local.guests.caddy2.node
+  template_file_id = local.debian_template[local.guests.caddy2.node]
+  ipv4_address     = "${local.guests.caddy2.ip}/${local.guest_prefixes.caddy2}"
+  ipv4_gateway     = local.guest_gateways.caddy2
+  vlan_id          = local.guest_networks.caddy2.vlan_id
+  # The host's resolv.conf points at Tailscale's resolver, which containers can't reach
+  dns_servers     = local.pihole_ips
+  ssh_public_keys = local.ssh_keys
+  # nicolekidman has no local-lvm, only ZFS
+  datastore_id = "local-zfs"
+  tags         = ["proxy"]
+}

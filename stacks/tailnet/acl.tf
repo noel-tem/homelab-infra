@@ -5,8 +5,8 @@ resource "tailscale_acl" "policy" {
     nodes   = { for node, n in local.nodes : node => n.ip }
     pihole  = local.shared.guests.pihole.ip
     pihole2 = local.shared.guests.pihole2.ip
-    # The address the names point at
-    caddy = local.shared.guests.caddy.ip
+    # The address the names point at, which keepalived moves between the two Caddys
+    caddy = local.shared.caddy_vip
   })
 }
 

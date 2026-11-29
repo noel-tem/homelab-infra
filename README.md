@@ -16,7 +16,8 @@ The nodes are `live-laugh-homelab` (10.42.10.50), `live-laugh-tomcruise` (10.42.
 | Pi-hole 2 | 101 | 10.42.10.11 | https://pihole2.home.arpa | Second resolver, configured identically |
 | Home Assistant OS | 102 | 10.42.30.83:8123 | https://homeassistant.home.arpa | The only VM |
 | Mosquitto | 104 | 10.42.30.20:1883 | — | MQTT broker |
-| Caddy | 105 | 10.42.10.21 | — | HTTPS reverse proxy for every name |
+| Caddy | 105 | 10.42.10.21 | — | HTTPS reverse proxy for every name; normally holds the VIP 10.42.10.28 |
+| Caddy 2 | 111 | 10.42.10.27 | — | Second Caddy, same config and root CA; takes the VIP while Caddy is down |
 | Gitea | 106 | 10.42.10.22:3000 | https://gitea.home.arpa | Source of truth for this repo, mirrored to GitHub |
 | Jellyfin | 107 | 10.42.20.23:8096 | https://jellyfin.home.arpa | iGPU passthrough |
 | Uptime Kuma | 108 | 10.42.10.24:3001 | https://uptime.home.arpa | Uptime checks and alerts |
@@ -34,11 +35,13 @@ Everything except Home Assistant is an unprivileged Debian 13 LXC built from [`m
 
 ### Names and HTTPS
 
-Pi-hole points every `<name>.home.arpa` at Caddy, and Caddy proxies it to the right `ip:port`. Both come from `proxied_services` in [`ansible/group_vars/all.yml`](ansible/group_vars/all.yml), so adding a service there is all it takes to give it a name.
+Pi-hole points every `<name>.home.arpa` at Caddy's VIP, `caddy_vip` (10.42.10.28), and Caddy proxies it to the right `ip:port`. Both come from `proxied_services` in [`ansible/group_vars/all.yml`](ansible/group_vars/all.yml), so adding a service there is all it takes to give it a name.
 
 There are two Pi-holes, `pihole` and `pihole2` (on `live-laugh-nicolekidman`, with no HA of its own). DHCP, every container and the tailnet's split DNS list both, so lookups carry on through `pihole2` while HA is restarting `pihole`. The same roles configure both: upstreams and blocklists come from [`roles/pihole/defaults/main.yml`](ansible/roles/pihole/defaults/main.yml), and records from `proxied_services`. Change them there, not in either web UI. Allowlists and anything else set in a UI only exist on the Pi-hole you set them on.
 
-No public CA issues certificates for `home.arpa`, so Caddy runs its own CA and redirects `http://` to `https://`. To trust it, install the root certificate from http://10.42.10.21 once on each device.
+There are two Caddys as well, `caddy` and `caddy2` (on `live-laugh-nicolekidman`, no HA of its own), with the same Caddyfile. keepalived ([`roles/keepalived`](ansible/roles/keepalived/)) holds the VIP on `caddy` and moves it to `caddy2` within a few seconds if that container, its node or the Caddy service goes down, then back once `caddy` recovers. The services behind them aren't duplicated: with a node down, its services' names still reach a Caddy, but nothing answers behind it.
+
+No public CA issues certificates for `home.arpa`, so Caddy runs its own CA and redirects `http://` to `https://`. To trust it, install the root certificate from http://10.42.10.28 once on each device. `caddy2` uses `caddy`'s root, which Ansible copies over (each makes its own intermediate from it), so the one root covers both. Anything behind Caddy that checks which proxy it's talking to has to trust both Caddys' own addresses (`.21` and `.27`): Home Assistant does, in its UI under the HTTP settings.
 
 ### High availability
 
@@ -91,7 +94,7 @@ flowchart LR
   subgraph services["10 services · 10.42.10.0/24"]
     nodes["Proxmox nodes .50-.52"]
     pihole["Pi-holes .10, .11"]
-    caddy["Caddy .21"]
+    caddy["Caddy .21, .27, VIP .28"]
     rest["Gitea .22, Uptime Kuma .24, metrics .25,<br/>PBS .26, pbs2 .32, runner .29,<br/>deployer .30, LiveSync .33"]
   end
   subgraph clients["40 clients · DHCP"]

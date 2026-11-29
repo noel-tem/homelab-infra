@@ -1,2 +1,6 @@
-# "<caddy's ip> <name>.<domain>" for every proxied service, sorted by name
-pihole_dns_hosts: "{{ proxied_services.keys() | sort | map('regex_replace', '^', guests.caddy.ip ~ ' ') | map('regex_replace', '$', '.' ~ dns_domain) | list }}"
+# Where every name points: the VIP keepalived moves between the Caddys
+pihole_dns_target: "{{ caddy_vip }}"
+# "<pihole_dns_target> <name>.<domain>" for every proxied service, sorted by name
+pihole_dns_hosts: >-
+  {{ proxied_services.keys() | sort | map('regex_replace', '^', pihole_dns_target ~ ' ')
+  | map('regex_replace', '$', '.' ~ dns_domain) | list }}

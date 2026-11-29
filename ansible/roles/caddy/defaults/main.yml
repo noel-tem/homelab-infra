@@ -1,5 +1,10 @@
 caddy_domain: "{{ dns_domain }}"
 caddy_proxied_services: "{{ proxied_services }}"
-caddy_ip: "{{ guests.caddy.ip }}"
-# Where Caddy keeps its CA (the caddy user's home is /var/lib/caddy); the root is root.crt here
-caddy_ca_dir: /var/lib/caddy/.local/share/caddy/pki/authorities/local
+# This Caddy's own address; the root certificate is served on it and on caddy_vip (group_vars/all.yml)
+caddy_ip: "{{ guests[inventory_hostname].ip }}"
+# Caddy's data (the caddy user's home is /var/lib/caddy): its CA, and the certificates it issued from it
+caddy_data_dir: /var/lib/caddy/.local/share/caddy
+# Where Caddy keeps its CA; the root is root.crt here
+caddy_ca_dir: "{{ caddy_data_dir }}/pki/authorities/local"
+# The Caddy whose root CA the others copy, so devices that trust it trust every Caddy
+caddy_ca_host: caddy

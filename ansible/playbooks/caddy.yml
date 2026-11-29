@@ -2,8 +2,10 @@
   ansible.builtin.import_playbook: locate-guests.yml
 
 - name: Configure Caddy
-  hosts: caddy
+  hosts: caddy:caddy2
   roles:
     - caddy
+    # Moves caddy_vip, where the names point, to caddy2 while caddy is down
+    - keepalived
     # Relays Jellyfin to clients that use https://jellyfin.home.arpa, so it's the one sending to them
     - tcp_bbr

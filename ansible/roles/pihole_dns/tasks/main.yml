@@ -4,6 +4,14 @@
   changed_when: false
   check_mode: false
 
+# Pointing every name at an address nobody holds would take them all down, so only change the records once it serves
+- name: Check the names' address is serving
+  ansible.builtin.wait_for:
+    host: "{{ pihole_dns_target }}"
+    port: 443
+    timeout: 30
+  when: pihole_dns_target ~ ' ' not in pihole_dns_current.stdout
+
 # Overwrites Pi-hole's whole dns.hosts list, so records added in the web UI get replaced
 - name: Set local DNS records
   ansible.builtin.command:
