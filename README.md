@@ -176,6 +176,8 @@ docs/                 gotchas
 
 You need OpenTofu, Ansible (`ansible-core` + `paramiko`), root SSH on the nodes, a Proxmox API token and a Tailscale OAuth client. Secrets come from a gitignored `.env`, loaded by direnv. The variable names are in [`roles/deployer/defaults/main.yml`](ansible/roles/deployer/defaults/main.yml), plus the `TAILSCALE_OAUTH_*`, `TF_VAR_router_*` and `TF_VAR_wifi_*` ones. Tofu state lives in a Cloudflare R2 bucket, encrypted with `TF_VAR_state_passphrase`.
 
+Install the commit hook once per clone: `pipx install pre-commit && pre-commit install`. It runs the same checks as CI's `check` (tofu fmt and validate, ansible-lint) on every commit. That matters because a push straight to `main` skips CI, and the deployer applies it within 2 minutes.
+
 ### Commands
 
 ```sh

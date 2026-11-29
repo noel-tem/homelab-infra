@@ -9,3 +9,5 @@ repos:
     hooks:
       - id: ansible-lint
         args: [--project-dir, ansible]
+        # The hook asks for python3.14, which isn't on every machine; any python3 that ansible-lint supports works
+        language_version: python3

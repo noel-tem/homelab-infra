@@ -5,3 +5,5 @@
 .envrc
 ansible/.ansible/
 __pycache__/
+# Made by tofu validate (pre-commit, CI); a module's providers are pinned by the stacks' lock files
+modules/*/.terraform.lock.hcl
