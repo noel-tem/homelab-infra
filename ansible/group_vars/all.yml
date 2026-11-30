@@ -41,7 +41,8 @@ guests:
   # it for minutes on failback, and nicolekidman is Intel too
   homeassistant: { vmid: 102, ip: 10.42.30.83, vlan: iot, node: live-laugh-homelab, failover: live-laugh-nicolekidman }
   mosquitto: { vmid: 104, ip: 10.42.30.20, vlan: iot, node: live-laugh-homelab }
-  caddy: { vmid: 105, ip: 10.42.10.21, vlan: services, node: live-laugh-homelab, failover: live-laugh-tomcruise }
+  # No HA: caddy2 takes over caddy_vip within seconds, far sooner than HA could restart it elsewhere
+  caddy: { vmid: 105, ip: 10.42.10.21, vlan: services, node: live-laugh-homelab }
   # Second Caddy, with the same config and root CA (roles/caddy); it takes over caddy_vip within seconds when caddy
   # is down. On the third node, so any one node going down leaves one of the two serving the names
   caddy2: { vmid: 111, ip: 10.42.10.27, vlan: services, node: live-laugh-nicolekidman }

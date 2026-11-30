@@ -45,15 +45,17 @@ No public CA issues certificates for `home.arpa`, so Caddy runs its own CA and r
 
 ### High availability
 
-Pi-hole, Caddy, Home Assistant and Gitea are under Proxmox HA. Each has a `failover` node in `all.yml`. From that, [`stacks/homelab/ha.tf`](stacks/homelab/ha.tf) sets up ZFS replication to the failover node every 2–15 minutes, an HA resource and a node rule.
+Pi-hole, Home Assistant and Gitea are under Proxmox HA. Each has a `failover` node in `all.yml`. From that, [`stacks/homelab/ha.tf`](stacks/homelab/ha.tf) sets up ZFS replication to the failover node every 2–5 minutes, an HA resource and a node rule.
 
 | Guest | Runs on | Fails over to |
 |---|---|---|
-| Pi-hole, Caddy | `live-laugh-homelab` | `live-laugh-tomcruise` |
+| Pi-hole | `live-laugh-homelab` | `live-laugh-tomcruise` |
 | Home Assistant | `live-laugh-homelab` | `live-laugh-nicolekidman` |
 | Gitea | `live-laugh-tomcruise` | `live-laugh-homelab` |
 
 A failover takes a few minutes and loses whatever changed since the last sync. Before rebooting a node, put it in maintenance mode (`ha-manager crm-command node-maintenance enable <node>`) so its guests move away first.
+
+Caddy isn't under HA: keepalived moves its VIP to `caddy2` within seconds, which is sooner than HA could restart it. Pi-hole stays under HA even with `pihole2`, since the containers' resolver asks the first DNS server first, so every lookup would wait 5 seconds for as long as `pihole` was down.
 
 ### Network
 

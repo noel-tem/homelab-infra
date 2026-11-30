@@ -8,7 +8,6 @@ locals {
   # How often each guest's disks are copied to its failover node: more often for what changes more and matters more
   ha_replication_schedule = {
     pihole        = "*/5"
-    caddy         = "*/15"
     homeassistant = "*/5"
     gitea         = "*/2"
   }
