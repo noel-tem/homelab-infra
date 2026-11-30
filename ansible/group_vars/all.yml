@@ -40,7 +40,8 @@ guests:
   # Fails over to nicolekidman, not tomcruise: a live migration between Intel (homelab) and AMD (tomcruise) froze
   # it for minutes on failback, and nicolekidman is Intel too
   homeassistant: { vmid: 102, ip: 10.42.30.83, vlan: iot, node: live-laugh-homelab, failover: live-laugh-nicolekidman }
-  mosquitto: { vmid: 104, ip: 10.42.30.20, vlan: iot, node: live-laugh-homelab }
+  # No Ansible config yet: a bare container with no broker installed
+  mosquitto: { vmid: 104, ip: 10.42.30.20, vlan: iot, node: live-laugh-homelab, failover: live-laugh-tomcruise }
   # No HA: caddy2 takes over caddy_vip within seconds, far sooner than HA could restart it elsewhere
   caddy: { vmid: 105, ip: 10.42.10.21, vlan: services, node: live-laugh-homelab }
   # Second Caddy, with the same config and root CA (roles/caddy); it takes over caddy_vip within seconds when caddy
@@ -49,8 +50,9 @@ guests:
   gitea: { vmid: 106, ip: 10.42.10.22, vlan: services, node: live-laugh-tomcruise, failover: live-laugh-homelab }
   # Needs a node with an iGPU at /dev/dri/renderD128, and the media is a bind mount from media_node, so it has to stay there
   jellyfin: { vmid: 107, ip: 10.42.20.23, vlan: media, node: live-laugh-nicolekidman }
-  # Not on homelab, which holds most of what it watches, so losing that node still raises an alert
-  uptimekuma: { vmid: 108, ip: 10.42.10.24, vlan: services, node: live-laugh-tomcruise }
+  # Not on homelab, which holds most of what it watches, so losing that node still raises an alert. Fails over to
+  # homelab all the same, so losing tomcruise doesn't take the alerts down with it; it's only there while tomcruise is
+  uptimekuma: { vmid: 108, ip: 10.42.10.24, vlan: services, node: live-laugh-tomcruise, failover: live-laugh-homelab }
   # Off homelab too, so the graphs keep recording through that node's outages
   metrics: { vmid: 109, ip: 10.42.10.25, vlan: services, node: live-laugh-tomcruise }
   # Its datastore is on the SSD, so it has to stay on that node (see disk_storage)

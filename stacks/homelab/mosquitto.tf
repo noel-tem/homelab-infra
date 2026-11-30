@@ -1,6 +1,6 @@
 locals {
   # false shuts the container down (and keeps it down across host reboots); data is kept
-  mosquitto_running = false
+  mosquitto_running = true
 }
 
 module "mosquitto" {

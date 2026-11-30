@@ -45,13 +45,13 @@ No public CA issues certificates for `home.arpa`, so Caddy runs its own CA and r
 
 ### High availability
 
-Pi-hole, Home Assistant and Gitea are under Proxmox HA. Each has a `failover` node in `all.yml`. From that, [`stacks/homelab/ha.tf`](stacks/homelab/ha.tf) sets up ZFS replication to the failover node every 2–5 minutes, an HA resource and a node rule.
+Pi-hole, Home Assistant, Gitea, Uptime Kuma and Mosquitto are under Proxmox HA. Each has a `failover` node in `all.yml`. From that, [`stacks/homelab/ha.tf`](stacks/homelab/ha.tf) sets up ZFS replication to the failover node every 2–15 minutes, an HA resource and a node rule.
 
 | Guest | Runs on | Fails over to |
 |---|---|---|
-| Pi-hole | `live-laugh-homelab` | `live-laugh-tomcruise` |
+| Pi-hole, Mosquitto | `live-laugh-homelab` | `live-laugh-tomcruise` |
 | Home Assistant | `live-laugh-homelab` | `live-laugh-nicolekidman` |
-| Gitea | `live-laugh-tomcruise` | `live-laugh-homelab` |
+| Gitea, Uptime Kuma | `live-laugh-tomcruise` | `live-laugh-homelab` |
 
 A failover takes a few minutes and loses whatever changed since the last sync. Before rebooting a node, put it in maintenance mode (`ha-manager crm-command node-maintenance enable <node>`) so its guests move away first.
 
