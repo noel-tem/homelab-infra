@@ -8,12 +8,16 @@
     signed_by: https://repos.influxdata.com/influxdata-archive.key
   register: influxdb_repo
 
+- name: Read installed packages
+  ansible.builtin.package_facts:
+
+# Refreshes the cache only when installing: a vendor repo that can't be refreshed (a stale CDN once served
+# InfluxData's index and package list from different releases) would otherwise fail every deploy, though an installed
+# package doesn't need it. This never upgraded anyway; vendor repos are upgraded by hand (roles/auto_updates)
 - name: Install InfluxDB
   ansible.builtin.apt:
     name: influxdb2
-    update_cache: true
-    # A fresh repo isn't in the cache yet, even if the cache is under an hour old
-    cache_valid_time: "{{ 0 if influxdb_repo is changed else 3600 }}"
+    update_cache: "{{ influxdb_repo is changed or 'influxdb2' not in ansible_facts.packages }}"
 
 - name: Enable and start InfluxDB
   ansible.builtin.systemd_service:

@@ -8,12 +8,16 @@
     signed_by: https://apt.grafana.com/gpg.key
   register: grafana_repo
 
+- name: Read installed packages
+  ansible.builtin.package_facts:
+
+# Refreshes the cache only when installing: a vendor repo that can't be refreshed (a stale CDN once served
+# InfluxData's index and package list from different releases) would otherwise fail every deploy, though an installed
+# package doesn't need it. This never upgraded anyway; vendor repos are upgraded by hand (roles/auto_updates)
 - name: Install Grafana
   ansible.builtin.apt:
     name: grafana
-    update_cache: true
-    # A fresh repo isn't in the cache yet, even if the cache is under an hour old
-    cache_valid_time: "{{ 0 if grafana_repo is changed else 3600 }}"
+    update_cache: "{{ grafana_repo is changed or 'grafana' not in ansible_facts.packages }}"
 
 # Grafana runs on the same guest as InfluxDB, so it reads from localhost
 - name: Provision InfluxDB data source
