@@ -59,6 +59,8 @@ resource "routeros_wifi_configuration" "iot" {
   mode    = "ap"
   ssid    = var.wifi_iot_ssid
   country = var.wifi_country
+  # Kept off the network lists; gadgets that already joined still find it, new ones need the name typed in
+  hide_ssid = true
   security = {
     config = routeros_wifi_security.iot.name
   }
