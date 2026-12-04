@@ -34,6 +34,8 @@
   ansible.builtin.import_playbook: playbooks/arr.yml
 - name: Obsidian LiveSync
   ansible.builtin.import_playbook: playbooks/livesync.yml
+- name: Mosquitto
+  ansible.builtin.import_playbook: playbooks/mosquitto.yml
 - name: Uptime Kuma
   ansible.builtin.import_playbook: playbooks/uptimekuma.yml
 - name: InfluxDB and Grafana

@@ -1,0 +1,68 @@
+- name: Install Mosquitto
+  ansible.builtin.apt:
+    name: [mosquitto, mosquitto-clients]
+    update_cache: true
+    cache_valid_time: 3600
+
+# mosquitto_passwd won't add to a file that doesn't exist; force false leaves an existing one alone
+- name: Create the password file
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ mosquitto_password_file }}"
+    force: false
+    owner: mosquitto
+    group: mosquitto
+    mode: "0600"
+
+- name: Read the password file
+  ansible.builtin.slurp:
+    src: "{{ mosquitto_password_file }}"
+  register: mosquitto_passwd_file
+
+- name: Find users missing from the password file
+  ansible.builtin.set_fact:
+    mosquitto_missing_users: >-
+      {{ mosquitto_users | map(attribute='name')
+         | difference(mosquitto_passwd_file.content | b64decode | split('\n') | map('regex_replace', ':.*$', '')) }}
+
+- name: Require passwords for new users
+  ansible.builtin.assert:
+    that: (mosquitto_users | selectattr('name', 'equalto', item) | first).password | length > 0
+    fail_msg: Set MOSQUITTO_{{ item | upper }}_PASSWORD to add the {{ item }} MQTT user
+    quiet: true
+  loop: "{{ mosquitto_missing_users }}"
+
+# Hashes the password into the file; -b takes it from the command line
+- name: Add new users
+  ansible.builtin.command:
+    argv:
+      - mosquitto_passwd
+      - -b
+      - "{{ mosquitto_password_file }}"
+      - "{{ item }}"
+      - "{{ (mosquitto_users | selectattr('name', 'equalto', item) | first).password }}"
+  loop: "{{ mosquitto_missing_users }}"
+  changed_when: true
+  no_log: true
+  notify: Restart Mosquitto
+
+# mosquitto_passwd rewrites the file, so put the owner and mode back
+- name: Keep the password file private to Mosquitto
+  ansible.builtin.file:
+    path: "{{ mosquitto_password_file }}"
+    owner: mosquitto
+    group: mosquitto
+    mode: "0600"
+
+- name: Write the listener settings
+  ansible.builtin.template:
+    src: homelab.conf.j2
+    dest: /etc/mosquitto/conf.d/homelab.conf
+    mode: "0644"
+  notify: Restart Mosquitto
+
+- name: Enable and start Mosquitto
+  ansible.builtin.systemd_service:
+    name: mosquitto
+    enabled: true
+    state: started

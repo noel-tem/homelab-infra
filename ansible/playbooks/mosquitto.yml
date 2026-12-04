@@ -1,0 +1,7 @@
+- name: Find the node each container is on
+  ansible.builtin.import_playbook: locate-guests.yml
+
+- name: Configure Mosquitto
+  hosts: mosquitto
+  roles:
+    - mosquitto

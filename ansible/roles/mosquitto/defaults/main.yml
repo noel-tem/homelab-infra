@@ -1,0 +1,8 @@
+# Clients log in with a username and password; nothing is anonymous
+# A user is only added when it isn't in the password file yet, so its password is only read then and never needs
+# to be in the repo. To change one, remove its line from /etc/mosquitto/passwd and rerun with the new password set
+mosquitto_users:
+  - name: homeassistant
+    password: "{{ lookup('ansible.builtin.env', 'MOSQUITTO_HOMEASSISTANT_PASSWORD') }}"
+mosquitto_port: 1883
+mosquitto_password_file: /etc/mosquitto/passwd

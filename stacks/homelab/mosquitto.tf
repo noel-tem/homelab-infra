@@ -15,6 +15,7 @@ module "mosquitto" {
   ipv4_address     = "${local.guests.mosquitto.ip}/${local.guest_prefixes.mosquitto}"
   ipv4_gateway     = local.guest_gateways.mosquitto
   vlan_id          = local.guest_networks.mosquitto.vlan_id
+  dns_servers      = local.pihole_ips
   ssh_public_keys  = local.ssh_keys
   tags             = ["telemetry"]
 }

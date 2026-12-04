@@ -1,0 +1,9 @@
+# Managed by Ansible (roles/mosquitto)
+# Debian's mosquitto.conf already sets persistence to /var/lib/mosquitto and logging, and includes this directory
+
+# Settings apply to every listener, not just the one after them
+per_listener_settings false
+
+listener {{ mosquitto_port }}
+allow_anonymous false
+password_file {{ mosquitto_password_file }}
