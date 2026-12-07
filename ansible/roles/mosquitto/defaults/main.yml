@@ -4,5 +4,7 @@
 mosquitto_users:
   - name: homeassistant
     password: "{{ lookup('ansible.builtin.env', 'MOSQUITTO_HOMEASSISTANT_PASSWORD') }}"
+  - name: mmwave
+    password: "{{ lookup('ansible.builtin.env', 'MOSQUITTO_MMWAVE_PASSWORD') }}"
 mosquitto_port: 1883
 mosquitto_password_file: /etc/mosquitto/passwd
